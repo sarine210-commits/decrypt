@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>SHAHAB ELBANDARY // DÉCRYPTAGE</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #020503;
+      color: #00ff41;
+      font-family: "Courier New", Courier, monospace;
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      opacity: 0.30;
+    }
+    .terminal {
+      position: relative;
+      z-index: 1;
+      width: 92%;
+      max-width: 740px;
+      background: rgba(2, 12, 5, 0.93);
+      border: 1px solid #00ff41;
+      box-shadow: 0 0 32px rgba(0, 255, 65, 0.4), inset 0 0 18px rgba(0, 255, 65, 0.14);
+      padding: 26px;
+      border-radius: 6px;
+    }
+    .banner {
+      text-align: center;
+      font-size: 1.15rem;
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: #ffffff;
+      text-shadow: 0 0 12px #00ff41;
+      margin-bottom: 14px;
+      border: 1px solid #00ff41;
+      background: rgba(0, 255, 65, 0.08);
+      padding: 10px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dashed #00ff41;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+    }
+    .blink { animation: blink 1s step-end infinite; color: #ff3b30; font-weight: bold; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .payload {
+      background: #000;
+      border: 1px solid #005c18;
+      padding: 14px;
+      font-size: 0.82rem;
+      word-break: break-all;
+      color: #00cc33;
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    input {
+      flex: 1;
+      background: #000;
+      border: 1px solid #00ff41;
+      color: #00ff41;
+      padding: 12px;
+      font-family: inherit;
+      font-size: 1rem;
+      outline: none;
+      letter-spacing: 4px;
+      text-align: center;
+    }
+    button {
+      background: #00ff41;
+      color: #000;
+      border: none;
+      padding: 12px 22px;
+      font-family: inherit;
+      font-weight: bold;
+      font-size: 0.95rem;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: 0.15s;
+    }
+    button:hover { background: #b8ffc9; box-shadow: 0 0 14px #00ff41; }
+    .logs {
+      min-height: 100px;
+      max-height: 145px;
+      overflow-y: auto;
+      font-size: 0.82rem;
+      color: #5cff85;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .progress-wrap {
+      width: 100%;
+      height: 10px;
+      background: #001a07;
+      border: 1px solid #00ff41;
+      display: none;
+      margin-bottom: 16px;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: #00ff41;
+      box-shadow: 0 0 10px #00ff41;
+      transition: width 0.12s linear;
+    }
+    .result {
+      font-size: 1.25rem;
+      font-weight: bold;
+      text-align: center;
+      padding: 14px;
+      min-height: 54px;
+      border-top: 1px solid #004d14;
+      color: #ffffff;
+      text-shadow: 0 0 10px #00ff41;
+    }
+    .error {
+      color: #ff3b30 !important;
+      text-shadow: 0 0 10px #ff3b30 !important;
+      animation: shake 0.3s;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="matrix"></canvas>
+
+  <div class="terminal" id="term">
+    <div class="banner">SHAHAB ELBANDARY DÉCRYPTE LE MESSAGE</div>
+
+    <div class="header">
+      <span>> TRANSMISSION_ID : SHB-01-AES256</span>
+      <span class="blink">● VERROUILLÉ</span>
+    </div>
+
+    <div class="payload" id="payload">
+      U2FsdGVkX1+9aK4mZ8qR2vT7xL0pW3nC6yB5hF1jD4eG8uI9oP2aS5dF8gH1jK4l
+      M7nB0vC3xZ6qW9eR2tY5uI8oP1aS4dF7gH0jK3lZ6xC9vB2nM5== [FLUX CHIFFRÉ]
+    </div>
+
+    <div class="controls">
+      <input id="pin" type="password" maxlength="8" placeholder="ENTRER LE CODE PIN">
+      <button onclick="lancerDecrypt()">DÉCRYPTER</button>
+    </div>
+
+    <div class="progress-wrap" id="pwrap">
+      <div class="progress-bar" id="pbar"></div>
+    </div>
+
+    <div class="logs" id="logs">
+      > Opérateur identifié : SHAHAB ELBANDARY<br>
+      > En attente d'authentification...<br>
+      > Protocole : AES-256-GCM // Canal sécurisé<br>
+    </div>
+
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    // Pluie Matrix en arrière-plan
+    const c = document.getElementById("matrix");
+    const ctx = c.getContext("2d");
+    c.height = window.innerHeight;
+    c.width = window.innerWidth;
+    const chars = "01SHAHABアイウエオカキクケコ#$%@&*";
+    const fontSize = 14;
+    const cols = c.width / fontSize;
+    const drops = Array(Math.floor(cols)).fill(1);
+    setInterval(() => {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.06)";
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = "#00ff41";
+      ctx.font = fontSize + "px monospace";
+      for (let i = 0; i < drops.length; i++) {
+        const text = chars[Math.floor(Math.random() * chars.length)];
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > c.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      }
+    }, 35);
+
+    const SECRET = "bravo papa Shahab tu as réussi à déchiffrer mon message";
+    const PIN_OK = "1975";
+
+    const fakeLogs = [
+      "> [OPÉRATEUR] SHAHAB ELBANDARY aux commandes...",
+      "> [INIT] Interception du paquet SHB-01...",
+      "> [SYS] Contournement du pare-feu nodal (port 443)...",
+      "> [CRYPTO] Dérivation de la clé PBKDF2-SHA256...",
+      "> [MATRIX] Injection des vecteurs de déchiffrement...",
+      "> [OK] Hash validé. Extraction du message en cours..."
+    ];
+
+    function addLog(txt) {
+      const logs = document.getElementById("logs");
+      logs.innerHTML += txt + "<br>";
+      logs.scrollTop = logs.scrollHeight;
+    }
+
+    function scrambleReveal(target) {
+      const el = document.getElementById("result");
+      el.classList.remove("error");
+      const pool = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%&*";
+      let iter = 0;
+      const timer = setInterval(() => {
+        el.innerText = target
+          .split("")
+          .map((ch, idx) => {
+            if (ch === " ") return " ";
+            if (idx < iter) return target[idx];
+            return pool[Math.floor(Math.random() * pool.length)];
+          })
+          .join("");
+        if (iter >= target.length) clearInterval(timer);
+        iter += 0.6;
+      }, 35);
+    }
+
+    function lancerDecrypt() {
+      const pin = document.getElementById("pin").value.trim();
+      const res = document.getElementById("result");
+      const pwrap = document.getElementById("pwrap");
+      const pbar = document.getElementById("pbar");
+      const term = document.getElementById("term");
+
+      res.innerText = "";
+      if (pin !== PIN_OK) {
+        addLog("> [ERREUR] Clé rejetée ! Accès refusé.");
+        res.classList.add("error");
+        res.innerText = "ACCÈS REFUSÉ — CODE PIN INVALIDE";
+        term.style.borderColor = "#ff3b30";
+        setTimeout(() => { term.style.borderColor = "#00ff41"; }, 600);
+        return;
+      }
+
+      pwrap.style.display = "block";
+      pbar.style.width = "0%";
+      let step = 0;
+
+      const interval = setInterval(() => {
+        if (step < fakeLogs.length) {
+          addLog(fakeLogs[step]);
+          pbar.style.width = ((step + 1) / fakeLogs.length * 100) + "%";
+          step++;
+        } else {
+          clearInterval(interval);
+          document.querySelector(".blink").innerText = "● DÉVERROUILLÉ";
+          document.querySelector(".blink").style.color = "#00ff41";
+          document.getElementById("payload").innerText = "[DÉCHIFFREMENT 100% — INTÉGRITÉ VÉRIFIÉE]";
+          scrambleReveal(SECRET);
+        }
+      }, 450);
+    }
+
+    document.getElementById("pin").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") lancerDecrypt();
+    });
+  </script>
+</body>
+</html>
